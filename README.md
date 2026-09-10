@@ -1,107 +1,166 @@
 # PYTHON-Translate
 
-**v1.1.0** — Local-first desktop translator for Windows. Offline translation with [Argos Translate](https://github.com/argosopentech/argos-translate), optional screen OCR, AI text rewrite (Gemini or Ollama), and a two-pane editor with history.
+Local-first desktop translator for Windows. Offline translation with [Argos Translate](https://github.com/argosopentech/argos-translate), optional screen OCR, AI text rewrite (Gemini or Ollama), and a two-pane editor with history.
 
 **Python 3.12.x required** (not 3.13+ for the full Argos stack).
 
-## Quick start
+## Install
 
 ```bash
 py -3.12 -m pip install -r requirements.txt
-py -3.12 translate_app.py
-```
-
-**Windows:** double-click **`Translate.vbs`** for the GUI (no console). Or **`Translate.cmd`** for a guided menu (GUI / translate / OCR) and CLI passthrough (`Translate.cmd translate …`).
-
-Verify everything loads:
-
-```bash
 py -3.12 translate_app.py --self-check
 ```
 
-On first run, open **Languages** and install the pairs you need (e.g. Greek ↔ English).
+On first GUI run, open **Languages**, refresh the catalog, and **Install** the pairs you need (e.g. English ↔ Greek). Install always downloads **both directions**.
 
-## Features
+Settings and API keys live in `data/config.json` (gitignored). History is `data/history.json`.
 
-- **Translate** — Argos offline; optional LibreTranslate fallback when a pair is missing
-- **OCR** — Snip a screen region (Windows OCR by default; RapidOCR and others in Options)
-- **Rewrite** — Polish or fix text via Gemini or local Ollama (per-pane presets)
-- **Files** — Translate PDF/DOCX from the toolbar **File** button; **Save** on each pane (also File menu)
-- **Rich text** — Bold, italic, underline, and color preserved where possible
-- **Tray & hotkeys** — Work from other apps without focusing the window
-- **History** — Recent translations with pin/filter
+## How to start (Windows)
 
-Settings and API keys are stored in `data/config.json` (gitignored).
+| File | What it does |
+| --- | --- |
+| **`Translate.vbs`** | Double-click → GUI, **no console** (preferred shortcut) |
+| **`Translate.cmd`** | No args → guided menu; with args → CLI passthrough |
+| `py -3.12 translate_app.py` | GUI from a terminal |
+| `py -3.12 -m translator gui` | Same as above |
+
+**Do not double-click `translate_app.py`** — Windows often uses the wrong Python and the window closes silently. Use **`Translate.vbs`** instead.
+
+### Translate.cmd menu
+
+1. Open GUI (closes the console, starts via VBS)  
+2. Translate (guided — path/text, from/to; blank path = screen snip)  
+3. OCR (guided — image path or snip)  
+4. Help  
+5. Self-check  
+
+With arguments it forwards to the CLI:
+
+```bat
+Translate.cmd translate -i in.txt --from el --to en -o out.txt
+Translate.cmd ocr scan.png -o scan.txt
+Translate.cmd help
+```
 
 ## Desktop app
 
 ```bash
 py -3.12 translate_app.py
-# same as:
-py -3.12 -m translator gui
+# or: py -3.12 -m translator gui
 ```
 
-**Toolbar (row 1):** language pair, **Translate**, **OCR**, **File**  
-**Toolbar (row 2):** Paste, pane swap/clear/copy/undo, **OCR+Trans**, **On top**
+### Toolbar
 
-- **OCR+Trans** (unchecked) → snip fills **Original** only; click **Translate** when ready  
-- **Tab** in a text pane switches focus to the other pane  
-- **Ctrl+Enter** translates from either pane  
+**Row 1:** From / To languages · **Translate** · **OCR** · **File**  
+**Row 2:** Paste · Swap / Clear / Copy / Undo · **OCR+Trans** · **On top**
 
-Close the window (**X**): minimizes to tray if enabled in Options → General (requires tray icon); otherwise quits.
+| Control | Behavior |
+| --- | --- |
+| **Translate** | Original → Translation (Ctrl+Enter in either pane) |
+| **OCR** | Snip a screen region; preview, then confirm |
+| **OCR+Trans** (on) | After OCR confirm, also run Translate |
+| **OCR+Trans** (off) | OCR fills **Original** only (also saved to History) |
+| **File** | Translate a PDF or DOCX |
+| **On top** | Keep window above other apps |
+| **Tab** | Move focus between panes |
 
-**Start minimized:** Options → General → *Start minimized* (tray if enabled, else taskbar).
+Each pane has **Rewrite** (preset), formatting (Original), Copy / Save / Clear / Speak.
+
+### Menus & Options
+
+- **File** — Save Original / Translation · Quit  
+- **Edit / Tools** — Languages, OCR engines, Rewrite prompts, Options  
+- **Options → General** — tray, minimize-to-tray on **X**, start minimized, OCR+Trans default, copy OCR to clipboard, glossary  
+- **Options → Rewrite** — Gemini key / Ollama, model, rewrite before/after Translate  
+- **Options → Hotkeys** — global shortcuts (blank = disabled)  
+- **Options → Appearance** — dark theme, font size  
+
+Close (**X**): hides to tray if *Minimize to tray* + tray icon are on; otherwise quits.
+
+### Languages
+
+**Languages** dialog lists **bidirectional pairs** as one row (`English ↔ Greek`). English is listed first when the pair includes it (sorts under E).
+
+1. **Refresh catalog** — download the Argos index (does not install)  
+2. Select a pair → **Install** (both ways) or **Remove** (both ways)  
+3. Filter / **Installed only** / sort by Pair or Status  
+
+Argos needs packages per direction; the app installs both. Pivot via English works when both hops exist (e.g. `el↔en` and `en↔de` ⇒ `el→de`).
+
+### History
+
+Sidebar lists recent work (persisted in `data/history.json`):
+
+- Successful **Translate** entries  
+- **OCR-only** entries (when OCR+Trans is off)  
+- **Pin** keeps an item at the top  
+- **Clear** with a selection → deletes those rows; with no selection → clear all (asks about pinned)  
+- Click a row to restore panes  
+
+### OCR engines
+
+**Options → OCR engines…** (or Tools): pick WinOCR / RapidOCR / EasyOCR / PaddleOCR, install packages, download language packs where applicable. WinOCR uses Windows language packs.
 
 ## Command line
-
-All tools can run without the GUI:
 
 ```bash
 py -3.12 -m translator help
 ```
 
-| Command | Example |
+### Output to a file
+
+| Mode | Behavior |
 | --- | --- |
-| `translate` | `py -3.12 -m translator translate "hello" --from en --to el` |
-| `translate` file | `py -3.12 -m translator translate -i in.txt --from el --to en` → `in.en.txt` |
-| `translate` PDF/DOCX | `py -3.12 -m translator translate -i report.pdf --from el --to en` |
-| `translate` folder | `py -3.12 -m translator translate -i scans/ --from el --to en [--watch]` |
-| `translate` snip | `py -3.12 -m translator translate --snip --from el --to en` |
-| `ocr` | `py -3.12 -m translator ocr scan.png` → `scan.txt` |
-| `ocr` folder / snip | `py -3.12 -m translator ocr scans/ [--watch]` · `ocr --snip -o snip.txt` |
-| `rewrite` | `py -3.12 -m translator rewrite -i text.txt --preset fix_ocr` |
-| `pipeline` | `py -3.12 -m translator pipeline scan.png --from el --to en` |
-| `presets` | `py -3.12 -m translator presets --show` |
+| `-o path` | Write **only** to that file (no stdout) |
+| `-i file` without `-o` | Write an **auto-named** file **and** print (e.g. `in.en.txt`, `scan.txt`) |
+| Text / stdin only | Print to stdout (no file) |
 
-`-i` without `-o` writes an auto-named file **and** prints. `-o path` writes only. `--json` / `--bilingual` change the payload. Glossary terms from Options apply unless `--no-glossary`.
+```bash
+# Translate → explicit file
+py -3.12 -m translator translate -i in.txt --from el --to en -o out.txt
+Translate.cmd translate -i in.txt --from el --to en -o out.txt
 
-Windows launcher in this folder:
+# Translate → auto name in.en.txt (+ print)
+py -3.12 -m translator translate -i in.txt --from el --to en
 
-```bat
-Translate.vbs
-Translate.cmd
-Translate.cmd translate -i in.txt --from el --to en
-Translate.cmd ocr scan.png
+# OCR → explicit file
+py -3.12 -m translator ocr scan.png -o scan.txt
+Translate.cmd ocr scan.png -o scan.txt
+
+# OCR snip → file
+py -3.12 -m translator ocr --snip -o snip.txt
 ```
 
-Compose a chain manually:
+### Commands
+
+| Command | Example |
+| --- | --- |
+| `gui` | `py -3.12 -m translator gui` |
+| `translate` text | `… translate "hello" --from en --to el` |
+| `translate` file | `… translate -i in.txt --from el --to en` |
+| `translate` PDF/DOCX | `… translate -i report.pdf --from el --to en` |
+| `translate` folder | `… translate -i scans/ --from el --to en [--watch]` |
+| `translate` snip | `… translate --snip --from el --to en` |
+| `ocr` | `… ocr scan.png` → `scan.txt` |
+| `ocr` folder / snip | `… ocr scans/ [--watch]` · `… ocr --snip -o snip.txt` |
+| `rewrite` | `… rewrite -i text.txt --preset fix_ocr` |
+| `pipeline` | `… pipeline scan.png --from el --to en` (OCR → rewrite → translate) |
+| `presets` | `… presets --show` |
+| `self-check` | `… self-check` |
+
+Useful flags: `--from` / `--to`, `--engine` (OCR), `--json`, `--bilingual`, `--no-glossary`, `--watch` (folder poll).
+
+Compose a chain:
 
 ```bash
 py -3.12 -m translator ocr scan.png -o text.txt
 py -3.12 -m rewrite --preset fix_ocr -i text.txt -o fixed.txt
-py -3.12 -m translator translate -i fixed.txt --from el --to en
-```
-
-The **`rewrite/`** package is standalone (copy it to other projects; only needs `httpx`):
-
-```bash
-py -3.12 -m rewrite --list-presets
-py -3.12 -m rewrite --preset fix_ocr -i messy.txt
+py -3.12 -m translator translate -i fixed.txt --from el --to en -o out.txt
 ```
 
 ## Global hotkeys (defaults)
 
-Configure under **Options → Hotkeys**. Press a combo to set; **×**, Backspace/Delete, or **Clear all hotkeys** to disable. Save to apply. Selection hotkeys need text highlighted in another app first.
+**Options → Hotkeys** — press a combo to set; **×** / Backspace / **Clear all** to disable. Save Options to apply. Selection hotkeys need text highlighted in another app first. Combos that conflict with Cursor/VS Code will fail to register — pick another in Options.
 
 | Combo | Action |
 | --- | --- |
@@ -115,28 +174,39 @@ Configure under **Options → Hotkeys**. Press a combo to set; **×**, Backspace
 ## Rewrite (optional)
 
 1. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)  
-2. **Options → Rewrite** — paste key, pick model, edit prompts  
-3. Use **Rewrite** on Original or Translation, or enable **Rewrite before/after Translate**
+2. **Options → Rewrite** — paste key, pick model, **Manage prompts…**  
+3. Use **Rewrite** on Original or Translation, or enable rewrite before/after Translate  
 
-Or use **Ollama** locally: set engine to `ollama` in Options.
+Or **Ollama** locally: engine `ollama` in Options (default model tag `llama3.2:1b`).
+
+Standalone package (only needs `httpx`):
+
+```bash
+py -3.12 -m rewrite --list-presets
+py -3.12 -m rewrite --preset fix_ocr -i messy.txt -o fixed.txt
+```
+
+## Online fallback (optional)
+
+**Options → General** — enable when a local Argos pair is missing. Default LibreTranslate-style URL `http://127.0.0.1:5000`.
 
 ## Project layout
 
 ```
-Translate.vbs         # GUI (no console) — double-click this
-Translate.cmd         # Guided menu, or CLI: Translate.cmd translate …
-translate_app.py      # GUI entry (py -3.12 translate_app.py)
+Translate.vbs         # GUI (no console)
+Translate.cmd         # Guided menu + CLI
+translate_app.py      # GUI / --self-check entry
 translator/           # Argos, OCR, UI, CLI
-rewrite/              # Standalone Gemini/Ollama rewrite package
-data/                 # config.json, history.json (local, not committed)
-DEV.md                # Developer notes, engine details, pitfalls
+rewrite/              # Standalone Gemini/Ollama rewrite
+data/                 # config.json, history.json (local)
+requirements.txt
+DEV.md                # Developer notes, engines, pitfalls
 ```
 
 ## Requirements
 
-- Windows (OCR snip, tray, global hotkeys are Win32-oriented)
-- Python 3.12.x
-- See `requirements.txt` for Python packages
+- Windows (snip OCR, tray, global hotkeys are Win32-oriented)
+- Python **3.12.x** and packages in `requirements.txt`
 
 ## License / author
 
