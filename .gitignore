@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Local app data (config holds gemini_api_key, fallback_api_key)
+data/
+
+# Env files (GEMINI_API_KEY, etc.)
+.env
+.env.*
+.vscode/
+dev.md
+handoff.md
+next_commit.md
