@@ -47,6 +47,26 @@ def local_route(from_code: str, to_code: str) -> str | None:
     return None
 
 
+def get_translation(from_code: str, to_code: str):
+    """Installed Argos Translation for file tools. Raises RuntimeError if missing."""
+    if from_code in ("", "auto"):
+        raise RuntimeError("file translate needs a concrete --from language (not auto)")
+    from argostranslate.translate import get_language_from_code
+
+    from_lang = get_language_from_code(from_code)
+    to_lang = get_language_from_code(to_code)
+    if from_lang is None or to_lang is None:
+        names = installed_language_map()
+        have = ", ".join(f"{c} ({n})" for c, n in sorted(names.items())) or "none"
+        raise RuntimeError(f"no local pair {from_code}→{to_code} (installed: {have})")
+    translation = from_lang.get_translation(to_lang)
+    if translation is None:
+        names = installed_language_map()
+        have = ", ".join(f"{c} ({n})" for c, n in sorted(names.items())) or "none"
+        raise RuntimeError(f"no local pair {from_code}→{to_code} (installed: {have})")
+    return translation
+
+
 def available_pairs() -> list[dict]:
     from argostranslate.package import get_available_packages
 

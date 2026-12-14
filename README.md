@@ -2,6 +2,8 @@
 
 Local-first desktop translator for Windows. Offline translation with [Argos Translate](https://github.com/argosopentech/argos-translate), optional screen OCR, AI text rewrite (Gemini or Ollama), and a two-pane editor with history.
 
+![PYTHON-Translate app](docs/app.png)
+
 **Python 3.12.x required** (not 3.13+ for the full Argos stack).
 
 ## Install
@@ -60,7 +62,7 @@ py -3.12 translate_app.py
 | **OCR** | Snip a screen region; preview, then confirm |
 | **OCR+Trans** (on) | After OCR confirm, also run Translate |
 | **OCR+Trans** (off) | OCR fills **Original** only (also saved to History) |
-| **File** | Translate a PDF or DOCX |
+| **File** | Translate on disk (PDF OCR path; DOCX/ODT/PPTX/EPUB/HTML/SRT via argos-translate-files; txt/md/…) |
 | **On top** | Keep window above other apps |
 | **Tab** | Move focus between panes |
 
@@ -137,8 +139,8 @@ py -3.12 -m translator ocr --snip -o snip.txt
 | --- | --- |
 | `gui` | `py -3.12 -m translator gui` |
 | `translate` text | `… translate "hello" --from en --to el` |
-| `translate` file | `… translate -i in.txt --from el --to en` |
-| `translate` PDF/DOCX | `… translate -i report.pdf --from el --to en` |
+| `translate` file | `… translate -i in.txt --from el --to en` → `in.en.txt` |
+| `translate` docs | `… translate -i report.pdf` · `note.md` · `deck.pptx` · `subs.srt` |
 | `translate` folder | `… translate -i scans/ --from el --to en [--watch]` |
 | `translate` snip | `… translate --snip --from el --to en` |
 | `ocr` | `… ocr scan.png` → `scan.txt` |
@@ -149,6 +151,8 @@ py -3.12 -m translator ocr --snip -o snip.txt
 | `self-check` | `… self-check` |
 
 Useful flags: `--from` / `--to`, `--engine` (OCR), `--json`, `--bilingual`, `--no-glossary`, `--watch` (folder poll).
+
+**Files:** PDF uses our OCR-aware path → `stem.{to}.txt` (glossary OK). Text/Markdown/JSON/… same. DOCX/ODT/ODP/PPTX/EPUB/HTML/SRT use [argos-translate-files](https://github.com/LibreTranslate/argos-translate-files) → `stem.{to}.ext` (structure kept; **no** glossary / online fallback; needs a concrete `--from`, not `auto`).
 
 Compose a chain:
 

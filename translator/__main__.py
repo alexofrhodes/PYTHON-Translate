@@ -26,6 +26,8 @@ def _print_help() -> None:
   py -3.12 -m translator translate TEXT --from en --to el
   py -3.12 -m translator translate -i in.txt --from el --to en
   py -3.12 -m translator translate -i report.pdf --from el --to en
+  py -3.12 -m translator translate -i note.md --from el --to en
+  py -3.12 -m translator translate -i deck.pptx --from el --to en
   py -3.12 -m translator translate -i scans/ --from el --to en [--watch]
   py -3.12 -m translator translate --snip --from el --to en
   py -3.12 -m translator ocr IMAGE.png [--engine winocr] [-o text.txt]

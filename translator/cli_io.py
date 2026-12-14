@@ -7,15 +7,16 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-TEXT_SUFFIXES = {".txt", ".md", ".csv", ".log"}
+from translator.documents import ATF_SUFFIXES, DOC_SUFFIXES, TEXT_LIKE, default_file_out
+
+TEXT_SUFFIXES = TEXT_LIKE
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif"}
-DOC_SUFFIXES = {".pdf", ".docx"}
 
 
 def default_out_path(src: Path, *, to_lang: str | None = None) -> Path:
     src = Path(src)
-    if src.suffix.lower() == ".docx" and to_lang:
-        return src.with_name(f"{src.stem}.{to_lang}.docx")
+    if to_lang and src.suffix.lower() in DOC_SUFFIXES:
+        return default_file_out(src, to_lang)
     if to_lang:
         return src.with_name(f"{src.stem}.{to_lang}.txt")
     return src.with_suffix(".txt")
@@ -25,7 +26,9 @@ def is_our_output(path: Path, to_lang: str | None = None) -> bool:
     if not to_lang:
         return False
     p = Path(path)
-    return p.stem.endswith(f".{to_lang}") and p.suffix.lower() in {".txt", ".docx"}
+    if not p.stem.endswith(f".{to_lang}"):
+        return False
+    return p.suffix.lower() in ({".txt"} | ATF_SUFFIXES)
 
 
 def bilingual(original: str, text: str, to_lang: str) -> str:
@@ -124,11 +127,14 @@ def watch_folder(folder: Path, kind: str, to_lang: str | None, process: Callable
 
 def self_check() -> bool:
     assert default_out_path(Path("in.txt"), to_lang="en").name == "in.en.txt"
+    assert default_out_path(Path("note.md"), to_lang="el").name == "note.el.txt"
     assert default_out_path(Path("scan.png")).name == "scan.txt"
     assert default_out_path(Path("report.pdf"), to_lang="en").name == "report.en.txt"
     assert default_out_path(Path("report.docx"), to_lang="en").name == "report.en.docx"
+    assert default_out_path(Path("subs.srt"), to_lang="en").name == "subs.en.srt"
     assert is_our_output(Path("foo.en.txt"), "en")
     assert is_our_output(Path("foo.en.docx"), "en")
+    assert is_our_output(Path("foo.en.srt"), "en")
     assert not is_our_output(Path("foo.txt"), "en")
     body = bilingual("hi", "γεια", "el")
     assert "=== original ===" in body and "γεια" in body

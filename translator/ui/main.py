@@ -2408,7 +2408,17 @@ class TranslateApp:
     def translate_file(self) -> None:
         path = filedialog.askopenfilename(
             title="Translate file",
-            filetypes=[("Documents", "*.pdf *.docx"), ("PDF", "*.pdf"), ("Word", "*.docx")],
+            filetypes=[
+                (
+                    "Documents",
+                    "*.pdf *.docx *.odt *.odp *.pptx *.epub *.html *.htm *.srt *.txt *.md *.csv *.log *.json *.xml",
+                ),
+                ("PDF", "*.pdf"),
+                ("Office / OpenDocument", "*.docx *.odt *.odp *.pptx"),
+                ("Text / Markdown", "*.txt *.md *.csv *.log *.json *.xml"),
+                ("HTML / EPUB / SRT", "*.html *.htm *.epub *.srt"),
+                ("All files", "*.*"),
+            ],
         )
         if not path:
             return

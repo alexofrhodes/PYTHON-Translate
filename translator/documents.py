@@ -8,6 +8,13 @@ W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 W_P = f"{{{W_NS}}}p"
 W_T = f"{{{W_NS}}}t"
 
+# Plain text → translate_text (glossary + online fallback) → stem.{to}.txt
+TEXT_LIKE = {".txt", ".md", ".csv", ".log", ".json", ".xml"}
+# Structure-preserving via argos-translate-files (no glossary / no online fallback)
+ATF_SUFFIXES = {".odt", ".odp", ".docx", ".pptx", ".epub", ".html", ".htm", ".srt"}
+# PDF stays ours (OCR scans). Combined set for CLI folder / File dialog.
+DOC_SUFFIXES = {".pdf"} | ATF_SUFFIXES | TEXT_LIKE
+
 
 def pdf_units(path: str | Path) -> list[tuple[str, object]]:
     """Yield ('text', str) or ('image', PIL.Image) per page."""
@@ -66,6 +73,36 @@ def write_text(path: str | Path, pages: list[str]) -> None:
     Path(path).write_text("\n\n".join(pages), encoding="utf-8")
 
 
+def default_file_out(src: Path, to_code: str) -> Path:
+    suf = src.suffix.lower()
+    if suf in ATF_SUFFIXES:
+        return src.with_name(f"{src.stem}.{to_code}{src.suffix}")
+    return src.with_name(f"{src.stem}.{to_code}.txt")
+
+
+def _translate_via_atf(src: Path, from_code: str, to_code: str, dest: Path, progress=None) -> Path:
+    from argostranslatefiles import argostranslatefiles
+
+    from translator.packages import get_translation
+
+    if from_code in ("", "auto"):
+        raise RuntimeError("structured file translate needs a concrete From language (not Auto)")
+    translation = get_translation(from_code, to_code)
+    if progress:
+        progress(1, 1, f"Translating {src.name}…")
+    out = Path(dest)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    dest_s = str(out.resolve())
+
+    def _out(_translation, _file_path, _dest=dest_s):
+        return _dest
+
+    result = argostranslatefiles.translate_file(translation, str(src.resolve()), get_output_path=_out)
+    if result is False or result is None:
+        raise RuntimeError(f"argos-translate-files failed for {src.suffix}")
+    return Path(result) if result else out
+
+
 def translate_path(
     src: Path | str,
     from_code: str,
@@ -76,7 +113,7 @@ def translate_path(
     dest: Path | str | None = None,
 ) -> Path:
     from translator import ocr
-    from translator.translate import translate_text
+    from translator.translate import detect_lang, translate_text
 
     src = Path(src)
     suffix = src.suffix.lower()
@@ -108,24 +145,28 @@ def translate_path(
                 out_pages.append(result.text if result.engine != "error" else text)
             else:
                 out_pages.append("")
-        out = Path(dest) if dest else src.with_suffix(f".{to_code}.txt")
+        out = Path(dest) if dest else default_file_out(src, to_code)
         write_text(out, out_pages)
         return out
 
-    if suffix == ".docx":
-        root, paras, others = load_docx(src)
-        total = max(1, len(paras))
-        for i, p in enumerate(paras, start=1):
-            if progress:
-                progress(i, total, f"Paragraph {i}/{total}")
-            text = paragraph_text(p)
-            if not text.strip():
-                continue
-            result = translate_text(text, from_code, to_code, **kwargs)
-            if result.engine != "error":
-                set_paragraph_text(p, result.text)
-        out = Path(dest) if dest else src.with_name(src.stem + f".{to_code}.docx")
-        write_docx(src, out, root, others)
+    if suffix in ATF_SUFFIXES:
+        out = Path(dest) if dest else default_file_out(src, to_code)
+        return _translate_via_atf(src, from_code, to_code, out, progress=progress)
+
+    if suffix in TEXT_LIKE:
+        body = src.read_text(encoding="utf-8-sig", errors="replace")
+        if not body.strip():
+            raise RuntimeError("empty file")
+        src_lang = from_code
+        if src_lang in ("", "auto"):
+            src_lang = detect_lang(body)
+        if progress:
+            progress(1, 1, f"Translating {src.name}…")
+        result = translate_text(body, src_lang, to_code, **kwargs)
+        if result.engine == "error":
+            raise RuntimeError(result.error or "translate failed")
+        out = Path(dest) if dest else default_file_out(src, to_code)
+        out.write_text(result.text if result.text.endswith("\n") else result.text + "\n", encoding="utf-8")
         return out
 
     raise RuntimeError(f"unsupported file: {suffix}")
@@ -155,5 +196,16 @@ def self_check() -> bool:
     t.text = "alpha"
     set_paragraph_text(p, "beta")
     assert paragraph_text(p) == "beta", paragraph_text(p)
+
+    assert default_file_out(Path("a.md"), "en").name == "a.en.txt"
+    assert default_file_out(Path("a.docx"), "el").name == "a.el.docx"
+    assert default_file_out(Path("a.srt"), "en").name == "a.en.srt"
+    assert ".md" in TEXT_LIKE and ".docx" in ATF_SUFFIXES and ".pdf" in DOC_SUFFIXES
+
+    try:
+        import argostranslatefiles  # noqa: F401
+    except ImportError as exc:
+        raise AssertionError(f"argos-translate-files missing: {exc}") from exc
+
     print("documents self-check ok")
     return True
